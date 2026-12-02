@@ -190,6 +190,8 @@
     }
 
     .lateral nav { display: grid; gap: 4px; }
+    #menu-servicios summary { cursor:pointer; padding:8px; }
+    #menu-servicios a { display:block; margin-left:8px; }
 
     .lateral nav a {
       display: block;
@@ -513,6 +515,8 @@
   .metricas-web dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 10px; margin: 16px 0 0; }
   .metricas-web dl div { background: var(--superficie); border-radius: 12px; padding: 14px; }
   .metricas-web dd { margin: 4px 0 0; font-size: 1.6rem; font-weight: 700; color: var(--verde); }
+    .acciones button.eliminar-publicacion { color: #8b2824; border-color: #c99b97; background: #fff; }
+    .acciones button.eliminar-publicacion:hover { background: #f9ecea; }
 </style>
 </head>
 
@@ -559,6 +563,17 @@
             Administrar paquetes
           </a>
           <a href="#mis-paquetes" data-vista="promociones">Promociones</a>
+          <a href="#editar-financiacion" data-vista="financiacion">Financiación</a>
+          <details id="menu-servicios">
+            <summary>Servicios</summary>
+              <a href="#mis-paquetes" data-vista="cruceros">Cruceros</a>
+              <a href="#mis-paquetes" data-vista="bus">Bus</a>
+              <a href="#mis-paquetes" data-vista="circuitos">Circuitos</a>
+              <a href="#mis-paquetes" data-vista="vuelos">Vuelos</a>
+              <a href="#mis-paquetes" data-vista="eventos">Eventos</a>
+              <a href="#mis-paquetes" data-vista="hoteles">Hoteles</a>
+              <a href="#mis-paquetes" data-vista="salidas-grupales">Salidas Grupales</a>
+          </details>
         </nav>
 
         <div class="lateral-pie">
@@ -572,7 +587,7 @@
           <div>
             <p class="sobrelinea">Centro de operaciones</p>
             <h1>Panel de Control —<br>Eje Travel</h1>
-            <p>Gestioná tus paquetes turísticos, fechas y visibilidad en el portal público.</p>
+            <p>Gestioná los paquetes, las promociones y los servicios de Eje Travel.</p>
           </div>
 
           <div class="acciones">
@@ -599,6 +614,20 @@
           </dl>
         </section>
 
+        <section id="editar-financiacion" class="editor" aria-labelledby="titulo-financiacion" hidden>
+          <header class="editor-cabecera">
+            <h2 id="titulo-financiacion">Financiación</h2>
+            <p>Este texto se muestra en la página pública de Financiación.</p>
+          </header>
+          <form id="form-financiacion">
+            <label>Condiciones de pago y cuotas
+              <textarea name="contenido" rows="8" maxlength="4000" required></textarea>
+            </label>
+            <p><button type="submit" disabled>Guardar financiación</button></p>
+            <p id="estado-financiacion" role="status"></p>
+          </form>
+        </section>
+
         <section id="mis-paquetes" aria-labelledby="titulo-catalogo">
           <div class="cabecera-catalogo">
             <div>
@@ -622,13 +651,6 @@
           <div class="filtros">
             <input id="busqueda" type="search" placeholder="Buscar por nombre o destino…"
                    aria-label="Buscar por nombre o destino">
-
-            <select id="filtro-categoria" aria-label="Filtrar por categoría">
-              <option value="">Todas las categorías</option>
-              <option>Paquetes</option>
-              <option>Cruceros</option>
-              <option>Circuitos</option>
-            </select>
           </div>
 
           <p id="mensaje-lista" role="status"></p>
@@ -638,12 +660,12 @@
         <section id="editor-paquete" class="editor" aria-labelledby="titulo-editor" hidden>
           <header class="editor-cabecera">
             <p class="sobrelinea">Editor integral</p>
-            <h2 id="titulo-editor">Nuevo paquete / Edición rápida</h2>
+            <h2 id="titulo-editor">Editar publicación</h2>
           </header>
 
           <form id="form-paquete" class="form-paquete" method="post">
             <label class="campo-mitad">
-              Nombre del paquete
+              <span id="etiqueta-nombre">Nombre de la publicación</span>
               <input name="nombre" maxlength="120" required>
             </label>
 
@@ -657,8 +679,13 @@
               <select name="categoria">
                 <option>Paquetes</option>
                 <option>Promociones</option>
-                <option>Cruceros</option>
+                <option>Bus</option>
                 <option>Circuitos</option>
+                <option>Vuelos</option>
+                <option>Eventos</option>
+                <option>Hoteles</option>
+                <option>Salidas Grupales</option>
+                <option>Cruceros</option>
               </select>
             </label>
 
@@ -687,7 +714,7 @@
               <textarea name="descripcion" rows="5" maxlength="3000"></textarea>
             </label>
 
-            <img id="foto-actual" class="campo-completo" alt="Foto actual del paquete" hidden>
+            <img id="foto-actual" class="campo-completo" alt="Foto actual de la publicación" hidden>
 
             <label class="campo-completo zona-foto">
               Foto de portada
@@ -803,7 +830,13 @@
     const tituloCatalogo = document.querySelector("#titulo-catalogo");
     const enlacesMenu = document.querySelectorAll("#menu-admin [data-vista]");
     const busqueda = document.querySelector("#busqueda");
-    const filtroCategoria = document.querySelector("#filtro-categoria");
+    const categoriasVista = Object.freeze(Object.fromEntries(
+      [...enlacesMenu].filter(enlace => !["panel", "financiacion"].includes(enlace.dataset.vista)).map(enlace => [
+        enlace.dataset.vista,
+        enlace.dataset.vista === "paquetes" ? "Paquetes" : enlace.textContent.trim()
+      ])
+    ));
+    const menuServicios = document.querySelector("#menu-servicios");
     const botonesEstado = document.querySelectorAll("[data-estado]");
     const lista = document.querySelector("#lista-paquetes");
     const mensajeLista = document.querySelector("#mensaje-lista");
@@ -871,15 +904,77 @@
 
     periodoGa4.addEventListener("change", cargarMetricas);
 
+    function actualizarDestinoRequerido() {
+      const categoria = campos.categoria.value;
+      document.querySelector("#etiqueta-nombre").textContent = categoria === "Paquetes"
+        ? "Nombre del paquete" : "Nombre de la publicación";
+    }
+    campos.categoria.addEventListener("change", actualizarDestinoRequerido);
+
+    const editorFinanciacion = document.querySelector("#editar-financiacion");
+    const formFinanciacion = document.querySelector("#form-financiacion");
+    const contenidoFinanciacion = formFinanciacion.elements.contenido;
+    const guardarFinanciacion = formFinanciacion.querySelector("button");
+    const estadoFinanciacion = document.querySelector("#estado-financiacion");
+    let consultaFinanciacion = 0;
+
+    async function cargarFinanciacion() {
+      const consulta = ++consultaFinanciacion;
+      contenidoFinanciacion.value = "";
+      contenidoFinanciacion.disabled = guardarFinanciacion.disabled = true;
+      estadoFinanciacion.textContent = "Cargando…";
+      try {
+        const { data, error } = await cliente.from("financiacion_web")
+          .select("contenido").eq("id", 1).single();
+        if (consulta !== consultaFinanciacion) return;
+        if (error) throw error;
+        contenidoFinanciacion.value = data.contenido;
+        contenidoFinanciacion.disabled = guardarFinanciacion.disabled = false;
+        estadoFinanciacion.textContent = "";
+      } catch {
+        if (consulta === consultaFinanciacion) estadoFinanciacion.textContent = "No se pudo cargar la financiación. Volvé a abrir esta sección para reintentar.";
+      }
+    }
+
+    formFinanciacion.addEventListener("submit", async evento => {
+      evento.preventDefault();
+      if (ocupado || guardarFinanciacion.disabled) return;
+      const contenido = contenidoFinanciacion.value.trim();
+      if (!contenido) {
+        estadoFinanciacion.textContent = "Ingresá las condiciones de financiación.";
+        return;
+      }
+      ocupado = true;
+      contenidoFinanciacion.disabled = guardarFinanciacion.disabled = true;
+      estadoFinanciacion.textContent = "Guardando…";
+      try {
+        const { error } = await cliente.from("financiacion_web")
+          .update({ contenido }).eq("id", 1).select("id").single();
+        if (error) throw error;
+        contenidoFinanciacion.value = contenido;
+        estadoFinanciacion.textContent = "Financiación actualizada.";
+      } catch {
+        estadoFinanciacion.textContent = "No se pudo guardar. Revisá el permiso de edición en Supabase.";
+      } finally {
+        ocupado = false;
+        contenidoFinanciacion.disabled = guardarFinanciacion.disabled = false;
+      }
+    });
+
     function mostrarVista(vista) {
       vistaActual = vista;
       const esPanel = vista === "panel";
-      const esPromociones = vista === "promociones";
+      const esPaquetes = vista === "paquetes";
+      if (menuServicios.querySelector('[data-vista="' + vista + '"]')) menuServicios.open = true;
       portada.hidden = !esPanel;
       metricasWeb.hidden = !esPanel;
       if (esPanel) void cargarMetricas();
       else consultaGa4++;
-      catalogo.hidden = esPanel;
+      const esFinanciacion = vista === "financiacion";
+      catalogo.hidden = esPanel || esFinanciacion;
+      editorFinanciacion.hidden = !esFinanciacion;
+      if (esFinanciacion) void cargarFinanciacion();
+      else consultaFinanciacion++;
       cerrarEditor();
 
       for (const enlace of enlacesMenu) {
@@ -893,17 +988,16 @@
         }
       }
 
-      if (!esPanel) {
+      if (!catalogo.hidden) {
         busqueda.value = "";
         filtroEstado = "todos";
-        filtroCategoria.value = "";
-        filtroCategoria.hidden = esPromociones;
-        filtroCategoria.parentElement.classList.toggle("solo-busqueda", esPromociones);
-        document.querySelector("#rotulo-catalogo").hidden = esPromociones;
-        document.querySelector("#descripcion-catalogo").hidden = esPromociones;
-        tituloCatalogo.textContent = esPromociones ? "Promociones" : "Administrar paquetes";
-        botonCrear.textContent = esPromociones ? "＋ Crear nueva promoción" : "＋ Crear nuevo paquete";
-        busqueda.placeholder = esPromociones ? "Buscar promociones por nombre o destino…" : "Buscar por nombre o destino…";
+        busqueda.parentElement.classList.add("solo-busqueda");
+        document.querySelector("#rotulo-catalogo").hidden = !esPaquetes;
+        document.querySelector("#descripcion-catalogo").hidden = !esPaquetes;
+        tituloCatalogo.textContent = esPaquetes ? "Administrar paquetes" : categoriasVista[vista];
+        botonCrear.textContent = esPaquetes ? "＋ Crear nuevo paquete"
+          : vista === "promociones" ? "＋ Crear nueva promoción" : "＋ Nueva publicación";
+        busqueda.placeholder = "Buscar por nombre o destino…";
         mostrarPaquetes();
       }
     }
@@ -965,8 +1059,8 @@
       paqueteEnEdicion = paquete;
       botonQueAbrioEditor = boton;
       tituloEditor.textContent = paquete
-        ? "Edición rápida"
-        : vistaActual === "promociones" ? "Nueva promoción" : "Nuevo paquete";
+        ? "Editar · " + (paquete.categoria || "Paquetes")
+        : vistaActual === "paquetes" ? "Nuevo paquete" : "Nueva publicación · " + categoriasVista[vistaActual];
       botonGuardar.textContent = paquete ? "Guardar cambios" : "Guardar como pausado";
 
       if (paquete) {
@@ -982,12 +1076,11 @@
           fotoActual.src = urlFoto(paquete.foto);
           fotoActual.hidden = false;
         }
-      } else if (vistaActual === "promociones") {
-        campos.categoria.value = "Promociones";
-      } else if (filtroCategoria.value) {
-        campos.categoria.value = filtroCategoria.value;
+      } else {
+        campos.categoria.value = categoriasVista[vistaActual];
       }
 
+      actualizarDestinoRequerido();
       actualizarDuracion();
       editor.hidden = false;
       campos.nombre.focus({ preventScroll: true });
@@ -1018,9 +1111,8 @@
 
     function mostrarPaquetes() {
       const texto = busqueda.value.trim().toLocaleLowerCase("es");
-      const categoria = filtroCategoria.value;
-      const esPromociones = vistaActual === "promociones";
-      const publicaciones = paquetes.filter(paquete => (paquete.categoria === "Promociones") === esPromociones);
+      const categoria = categoriasVista[vistaActual];
+      const publicaciones = paquetes.filter(paquete => (paquete.categoria || "Paquetes") === categoria);
 
       for (const boton of botonesEstado) {
         const estado = boton.dataset.estado;
@@ -1034,7 +1126,6 @@
         const palabras = (paquete.nombre + " " + paquete.destino).toLocaleLowerCase("es");
 
         return palabras.includes(texto)
-          && (!categoria || paquete.categoria === categoria)
           && coincideEstado(paquete, filtroEstado);
       });
 
@@ -1042,7 +1133,7 @@
       mensajeLista.textContent = "";
 
       if (!visibles.length) {
-        const tipo = esPromociones ? "promociones" : "paquetes";
+        const tipo = "publicaciones";
         mensajeLista.textContent = publicaciones.length
           ? "No hay " + tipo + " que coincidan."
           : "Todavía no hay " + tipo + ".";
@@ -1112,7 +1203,14 @@
         cambiarEstado.textContent = paquete.publicado ? "Pausar" : "Publicar";
         cambiarEstado.addEventListener("click", () => cambiarPublicacion(paquete));
 
-        acciones.append(editar, cambiarEstado);
+        const eliminar = document.createElement("button");
+        eliminar.type = "button";
+        eliminar.className = "secundario eliminar-publicacion";
+        eliminar.textContent = "Eliminar";
+        eliminar.setAttribute("aria-label", "Eliminar " + paquete.nombre);
+        eliminar.addEventListener("click", () => eliminarPublicacion(paquete));
+
+        acciones.append(editar, cambiarEstado, eliminar);
 
         if (anuncioDisponible && paquete.publicado && paquete.categoria === "Promociones") {
           const anuncio = document.createElement("button");
@@ -1135,7 +1233,7 @@
         lista.append(tarjeta);
       }
 
-      if (esPromociones) return;
+      if (vistaActual !== "paquetes") return;
 
       const crear = document.createElement("button");
       crear.type = "button";
@@ -1152,7 +1250,7 @@
     }
 
     async function cargarPaquetes() {
-      mensajeLista.textContent = "Cargando paquetes…";
+      mensajeLista.textContent = "Cargando publicaciones…";
 
       try {
         const { data, error } = await cliente
@@ -1174,7 +1272,7 @@
         return true;
       } catch (error) {
         console.error(error.message);
-        mensajeLista.textContent = "No se pudo cargar la lista de paquetes.";
+        mensajeLista.textContent = "No se pudieron cargar las publicaciones.";
         return false;
       }
     }
@@ -1220,11 +1318,39 @@
         if (error) throw error;
 
         if (await cargarPaquetes()) {
-          mensajeLista.textContent = publicado ? "Paquete publicado." : "Paquete pausado.";
+          mensajeLista.textContent = publicado ? "Publicación activada." : "Publicación pausada.";
         }
       } catch (error) {
         console.error(error.message);
-        mensajeLista.textContent = "No se pudo cambiar el estado del paquete.";
+        mensajeLista.textContent = "No se pudo cambiar el estado de la publicación.";
+      } finally {
+        ocupado = false;
+      }
+    }
+
+    async function eliminarPublicacion(paquete) {
+      if (ocupado) return;
+      if (!window.confirm("¿Eliminar definitivamente «" + paquete.nombre + "»?")) return;
+
+      ocupado = true;
+      mensajeLista.textContent = "Eliminando…";
+      try {
+        const { error } = await cliente.from("paquetes")
+          .delete()
+          .eq("id", paquete.id)
+          .select("id")
+          .single();
+        if (error) throw error;
+
+        if (paqueteEnEdicion?.id === paquete.id) cerrarEditor();
+        paquetes = paquetes.filter(item => item.id !== paquete.id);
+        if (anuncioId === paquete.id) anuncioId = null;
+        mostrarPaquetes();
+        mensajeLista.textContent = "Publicación eliminada.";
+        tituloCatalogo.focus({ preventScroll: true });
+      } catch (error) {
+        console.error(error.message);
+        mensajeLista.textContent = "No se pudo eliminar la publicación. Revisá el permiso de eliminación e intentá de nuevo.";
       } finally {
         ocupado = false;
       }
@@ -1327,16 +1453,16 @@
 
         if (error) throw error;
 
-        const esPromocion = datos.categoria === "Promociones";
-        mostrarVista(esPromocion ? "promociones" : "paquetes");
+        const vistaDestino = Object.keys(categoriasVista).find(vista => categoriasVista[vista] === datos.categoria);
+        mostrarVista(vistaDestino ?? "paquetes");
 
         if (await cargarPaquetes()) {
           if (publicar) {
-            mensajeLista.textContent = esPromocion ? "Promoción publicada." : "Paquete publicado.";
+            mensajeLista.textContent = "Publicación guardada y publicada.";
           } else if (anterior) {
             mensajeLista.textContent = "Cambios guardados.";
           } else {
-            mensajeLista.textContent = esPromocion ? "Promoción guardada como pausada." : "Paquete guardado como pausado.";
+            mensajeLista.textContent = "Publicación guardada como pausada.";
           }
         }
 
@@ -1344,7 +1470,7 @@
         catalogo.scrollIntoView({ block: "start" });
       } catch (error) {
         console.error(error.message);
-        mensajePaquete.textContent = "No se pudo guardar el paquete. Intentá de nuevo.";
+        mensajePaquete.textContent = "No se pudo guardar la publicación. Intentá de nuevo.";
       } finally {
         ocupado = false;
         botonGuardar.disabled = false;
@@ -1443,7 +1569,7 @@
 
       const enlace = document.createElement("a");
       enlace.href = url;
-      enlace.download = "paquetes-eje-travel.csv";
+      enlace.download = "publicaciones-eje-travel.csv";
       enlace.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
@@ -1470,7 +1596,6 @@
 
       document.querySelector("#exportar-paquetes").addEventListener("click", exportarPaquetes);
       busqueda.addEventListener("input", mostrarPaquetes);
-      filtroCategoria.addEventListener("change", mostrarPaquetes);
 
       botonCancelar.addEventListener("click", () => {
         if (ocupado) return;
@@ -1494,7 +1619,7 @@
 
           const vista = enlace.dataset.vista;
           mostrarVista(vista);
-          const seccion = vista === "panel" ? portada : catalogo;
+          const seccion = vista === "panel" ? portada : vista === "financiacion" ? editorFinanciacion : catalogo;
           seccion.scrollIntoView({ block: "start" });
         });
       }
