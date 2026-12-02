@@ -34,7 +34,7 @@ p { margin:0 }
 .galeria button { position:relative; border:0; padding:0; border-radius:22px; overflow:hidden; cursor:zoom-in; background:#edf0e6 }
 .galeria button:first-child { grid-row:1 / -1 }
 .galeria button:last-child:nth-child(2) { grid-row:1 / -1 }
-.galeria img { width:100%; height:100%; object-fit:cover }
+.galeria img { width:100%; height:100%; object-fit: contain; background: #edf0e6; }
 .galeria:not(.multiple) button { display:block; width:100%; height:clamp(220px,36vw,415px) }
 .foto-etiqueta { position:absolute; right:10px; bottom:10px; border-radius:24px; padding:3px 10px; background:#fff; color:var(--texto); font-size:.8rem }
 .resumen { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)); gap:14px; background:#fff; border-radius:19px; padding:17px; margin:0 0 24px }
@@ -66,7 +66,7 @@ details p { padding:8px 0 }
 #relacionados { margin:32px 0 }
 .relacionados { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr)); gap:14px }
 .relacionados a { display:block; overflow:hidden; border-radius:17px; background:#fff; color:var(--texto); text-decoration:none }
-.relacionados img { width:100%; height:clamp(130px, 17vw, 175px); object-fit:cover }
+.relacionados img { width:100%; height:clamp(130px, 17vw, 175px); object-fit: contain; background: #edf0e6; }
 #ubicacion iframe { display:block; width:100%; height:clamp(150px, 24vw, 220px); margin-bottom:10px; border:0; border-radius:12px; background:#edf0e6 }
 #ubicacion a { font-size:.85rem }
 @media(max-width:500px) {
@@ -198,7 +198,7 @@ details p { padding:8px 0 }
       </aside>
     </div>
     <section id="relacionados" hidden>
-      <div class="cabecera-relacionados"><h2>Otros destinos que te pueden interesar</h2><a href="index.html#promociones">Ver todos los paquetes →</a></div>
+      <div class="cabecera-relacionados"><h2>Otros destinos que te pueden interesar</h2><a href="servicio.html?tipo=todos">Ver todos los paquetes →</a></div>
       <div id="lista-relacionados" class="relacionados"></div>
     </section>
   </article>
@@ -288,7 +288,11 @@ const crear = (tag, valor) => {
 };
 
 const volver = porId("volver");
-if (["paquetes", "promociones", "promociones-publicadas"].includes(desde)) volver.href = "index.html#" + desde;
+const servicio = parametros.get("servicio");
+if (servicio && /^[a-z-]+$/.test(servicio)) {
+  volver.href = "servicio.html?" + new URLSearchParams({ tipo: servicio });
+}
+if (!servicio && ["paquetes", "promociones", "promociones-publicadas"].includes(desde)) volver.href = "index.html#" + desde;
 if (document.referrer) {
   const origen = new URL(document.referrer);
   const inicio = new URL("index.html", location.href);
@@ -426,7 +430,7 @@ function mostrarConsulta(viaje) {
 async function mostrarRelacionados(cliente) {
   const { data, error } = await cliente.from("paquetes")
     .select("id,nombre,destino,foto")
-    .eq("publicado", true).neq("id", id).order("id", { ascending: false }).limit(3);
+    .eq("publicado", true).neq("categoria", "Financiación").neq("id", id).order("id", { ascending: false }).limit(3);
   if (error || !data.length) return;
   for (const paquete of data) {
     const enlace = crear("a");
@@ -455,7 +459,7 @@ async function cargar() {
     const cliente = window.supabase.createClient(urlSupabase, clavePublicable, { auth:{persistSession:false} });
     const { data: viaje, error } = await cliente.from("paquetes")
       .select("nombre,destino,fechas,duracion,descripcion,foto,regimen,vuelos,traslados,asistencia,incluye,itinerario,preguntas,galeria_fotos")
-      .eq("id", id).eq("publicado", true).maybeSingle();
+      .eq("id", id).eq("publicado", true).neq("categoria", "Financiación").maybeSingle();
     if (error) throw error;
     if (!viaje) { texto("estado", "Este paquete ya no está disponible."); return; }
     document.title = viaje.nombre + " | Eje Travel";
