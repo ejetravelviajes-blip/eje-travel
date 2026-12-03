@@ -437,14 +437,56 @@
     }
 
     .zona-foto small { font-weight: 400; }
+    .zona-foto input[type="file"] { max-width: 100%; }
 
-    #foto-actual {
-      display: block;
-      width: min(100%, 320px);
-      max-height: 180px;
-      border-radius: 10px;
-      object-fit: cover;
+    .fotos-editor {
+      display: grid;
+      gap: 6px;
+      max-width: 360px;
     }
+
+    .foto-editor {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) 36px;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      padding: 4px 6px;
+      border: 1px solid var(--borde);
+      border-radius: 9px;
+      background: var(--blanco);
+      min-width: 0;
+    }
+
+    .foto-editor img {
+      display: block;
+      width: 44px;
+      height: 36px;
+      object-fit: contain;
+      border-radius: 5px;
+      background: #eeefe7;
+    }
+
+    .foto-editor figcaption {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: .875rem;
+    }
+
+    .foto-editor .quitar-foto {
+      display: grid;
+      place-items: center;
+      padding: 0;
+      width: 36px;
+      height: 36px;
+      color: inherit;
+      background: transparent;
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .foto-editor .quitar-foto:hover { background: #f3e8e4; color: #7e332d; }
 
     .editor-pie {
       display: flex;
@@ -689,6 +731,26 @@
               </select>
             </label>
 
+            <label class="campo-completo">
+              Fechas del viaje
+              <select name="modo_fechas">
+                <option value="confirmadas">Fechas confirmadas</option>
+                <option value="por_confirmar">Salida y regreso a confirmar</option>
+              </select>
+            </label>
+
+            <label class="campo-mitad" id="campo-vigencia" hidden>
+              Vigencia de la oferta (opcional)
+              <input name="vigencia" maxlength="120"
+                     placeholder="Ej. del 1 de enero al 28 de febrero de 2027">
+            </label>
+
+            <label class="campo-mitad" id="campo-duracion-manual" hidden>
+              Duración del viaje (opcional)
+              <input name="duracion_manual" maxlength="60"
+                     placeholder="Ej. 8 días / 7 noches">
+            </label>
+
             <label class="campo-tercio">
               Fecha de salida
               <input name="fecha_salida" type="date">
@@ -714,13 +776,30 @@
               <textarea name="descripcion" rows="5" maxlength="3000"></textarea>
             </label>
 
-            <img id="foto-actual" class="campo-completo" alt="Foto actual de la publicación" hidden>
-
-            <label class="campo-completo zona-foto">
-              Foto de portada
-              <input name="foto" type="file" accept="image/jpeg,image/png,image/webp">
-              <small>JPG, PNG o WebP de hasta 5 MB</small>
+            <label id="campo-precio-paquete" class="campo-completo" hidden>
+              Precio del paquete (opcional)
+              <input name="precio_paquete" maxlength="180" placeholder="Ej. USD 1.250 por persona">
+              <small>Indicá la moneda y si el importe es por persona o por paquete.</small>
             </label>
+
+            <div class="campo-completo zona-foto campos-opcionales">
+              <label class="campo-completo">
+                Foto de portada
+                <input name="foto" type="file" accept="image/jpeg,image/png,image/webp">
+                <small>JPG, PNG o WebP de hasta 5 MB.</small>
+              </label>
+              <div id="portada-editor" class="campo-completo fotos-editor" hidden></div>
+            </div>
+
+            <div class="campo-completo zona-foto campos-opcionales">
+              <label class="campo-completo">
+                Fotos adicionales (opcional)
+                <input name="galeria_fotos" type="file" multiple accept="image/jpeg,image/png,image/webp">
+                <small>Hasta dos fotos adicionales de 5 MB cada una.</small>
+              </label>
+              <div id="galeria-editor" class="campo-completo fotos-editor" hidden></div>
+              <small id="estado-fotos" class="campo-completo" role="status"></small>
+            </div>
 
             <details class="campo-completo editor-opcional">
               <summary>Servicios incluidos</summary>
@@ -770,21 +849,6 @@
                   Preguntas frecuentes (opcional)
                   <textarea name="preguntas" rows="4" maxlength="5000"></textarea>
                   <small>Escribí una pregunta en la primera línea y su respuesta abajo. Separá las preguntas con una línea en blanco.</small>
-                </label>
-              </div>
-            </details>
-
-            <details class="campo-completo editor-opcional">
-              <summary>Fotos adicionales</summary>
-              <div class="campos-opcionales">
-                <label class="campo-completo">
-                  Fotos adicionales (opcional)
-                  <input name="galeria_fotos" type="file" multiple accept="image/jpeg,image/png,image/webp">
-                  <small>Hasta dos imágenes de 5 MB. Si elegís nuevas fotos, reemplazan las adicionales anteriores.</small>
-                </label>
-
-                <label class="campo-completo" id="quitar-galeria" hidden>
-                  <span><input name="quitar_galeria" type="checkbox"> Quitar fotos adicionales guardadas</span>
                 </label>
               </div>
             </details>
@@ -849,7 +913,10 @@
     const botonGuardar = document.querySelector("#guardar-paquete");
     const botonPublicar = document.querySelector("#guardar-publicar");
     const botonCancelar = document.querySelector("#cancelar-editor");
-    const fotoActual = document.querySelector("#foto-actual");
+    const portadaEditor = document.querySelector("#portada-editor");
+    const galeriaEditor = document.querySelector("#galeria-editor");
+    const estadoFotos = document.querySelector("#estado-fotos");
+    const campoPrecioPaquete = document.querySelector("#campo-precio-paquete");
     const mensajePaquete = document.querySelector("#mensaje-paquete");
 
     const etiquetasEstado = {
@@ -874,6 +941,10 @@
     let paqueteEnEdicion = null;
     let botonQueAbrioEditor = null;
     let ocupado = false;
+    let portadaNueva = null;
+    let quitarPortada = false;
+    let galeriaAnterior = [];
+    let fotosNuevas = [];
 
     const metricasWeb = document.querySelector("#metricas-web");
     const periodoGa4 = document.querySelector("#periodo-ga4");
@@ -906,6 +977,7 @@
 
     function actualizarDestinoRequerido() {
       const categoria = campos.categoria.value;
+      campoPrecioPaquete.hidden = categoria !== "Paquetes";
       document.querySelector("#etiqueta-nombre").textContent = categoria === "Paquetes"
         ? "Nombre del paquete" : "Nombre de la publicación";
     }
@@ -1006,6 +1078,116 @@
       return cliente.storage.from("fotos-paquetes").getPublicUrl(ruta).data.publicUrl;
     }
 
+    function nombreFotoGuardada(ruta, alternativo) {
+      const archivo = ruta.split("/").at(-1);
+      const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/i;
+      return archivo.replace(uuid, "").replace(/^__/, "").replace(/^\.[^.]+$/, "") || alternativo;
+    }
+
+    function rutaFotoNueva(archivo) {
+      const nombre = archivo.name.replace(/\.[^.]+$/, "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^[._-]+|[._-]+$/g, "")
+        .slice(0, 90) || "foto";
+      return crypto.randomUUID() + "__" + nombre + "." + extensiones[archivo.type];
+    }
+
+    function vistaPreviaFoto(contenedor, url, nombre, quitar) {
+      const fila = document.createElement("figure");
+      fila.className = "foto-editor";
+
+      const imagen = document.createElement("img");
+      imagen.src = url;
+      imagen.alt = "";
+      imagen.width = 44;
+      imagen.height = 36;
+
+      const etiqueta = document.createElement("figcaption");
+      etiqueta.textContent = nombre;
+      etiqueta.title = nombre;
+
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "quitar-foto";
+      boton.textContent = "×";
+      boton.setAttribute("aria-label", "Quitar " + nombre);
+      boton.addEventListener("click", () => {
+        if (ocupado) return;
+        const siguiente = fila.nextElementSibling ?? fila.previousElementSibling;
+        quitar();
+        fila.remove();
+        contenedor.hidden = !contenedor.childElementCount;
+        estadoFotos.textContent = "";
+        (siguiente?.querySelector("button") ??
+          (contenedor === portadaEditor ? campos.foto : campos.galeria_fotos)).focus();
+      });
+
+      fila.append(imagen, etiqueta, boton);
+      contenedor.append(fila);
+    }
+
+    function mostrarFotos() {
+      portadaEditor.replaceChildren();
+      galeriaEditor.replaceChildren();
+
+      if (portadaNueva) {
+        vistaPreviaFoto(portadaEditor, portadaNueva.url, portadaNueva.archivo.name, () => {
+          URL.revokeObjectURL(portadaNueva.url);
+          portadaNueva = null;
+          quitarPortada = Boolean(paqueteEnEdicion?.foto);
+        });
+      } else if (paqueteEnEdicion?.foto && !quitarPortada) {
+        const ruta = paqueteEnEdicion.foto;
+        vistaPreviaFoto(portadaEditor, urlFoto(ruta), nombreFotoGuardada(ruta, "Portada"), () => {
+          quitarPortada = true;
+        });
+      }
+
+      galeriaAnterior.forEach((ruta, indice) => {
+        vistaPreviaFoto(galeriaEditor, urlFoto(ruta), nombreFotoGuardada(ruta, "Foto adicional " + (indice + 1)), () => {
+          galeriaAnterior.splice(galeriaAnterior.indexOf(ruta), 1);
+        });
+      });
+
+      fotosNuevas.forEach(foto => {
+        vistaPreviaFoto(galeriaEditor, foto.url, foto.archivo.name, () => {
+          URL.revokeObjectURL(foto.url);
+          fotosNuevas.splice(fotosNuevas.indexOf(foto), 1);
+        });
+      });
+
+      portadaEditor.hidden = !portadaEditor.childElementCount;
+      galeriaEditor.hidden = !galeriaEditor.childElementCount;
+    }
+
+    function prepararFotos(evento) {
+      const campo = evento.currentTarget;
+      const archivos = [...campo.files];
+      campo.value = "";
+      if (ocupado || !archivos.length) return;
+
+      if (archivos.some(foto => !extensiones[foto.type] || foto.size > 5 * 1024 * 1024)) {
+        estadoFotos.textContent = "Elegí imágenes JPG, PNG o WebP de hasta 5 MB.";
+        return;
+      }
+
+      if (campo === campos.foto) {
+        if (portadaNueva) URL.revokeObjectURL(portadaNueva.url);
+        portadaNueva = { archivo: archivos[0], url: URL.createObjectURL(archivos[0]) };
+      } else {
+        if (galeriaAnterior.length + fotosNuevas.length + archivos.length > 2) {
+          estadoFotos.textContent = "Podés guardar hasta dos fotos adicionales. Quitá alguna para agregar otra.";
+          return;
+        }
+        fotosNuevas.push(...archivos.map(archivo => ({ archivo, url: URL.createObjectURL(archivo) })));
+      }
+      estadoFotos.textContent = "";
+      mostrarFotos();
+    }
+
+    campos.foto.addEventListener("change", prepararFotos);
+    campos.galeria_fotos.addEventListener("change", prepararFotos);
+
     const resumenFechas = document.querySelector("#resumen-fechas");
     const formatoFecha = new Intl.DateTimeFormat("es-AR", {
       day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
@@ -1030,7 +1212,32 @@
       };
     }
 
+    const avisoFechasPendientes = "Salida y regreso a confirmar";
+    const separadorVigencia = " · Vigencia: ";
+
+    function tieneFechasPendientes(paquete) {
+      const fechas = paquete?.fechas ?? "";
+      return !paquete?.fecha_salida && !paquete?.fecha_regreso &&
+        (fechas === avisoFechasPendientes ||
+          fechas.startsWith(avisoFechasPendientes + separadorVigencia));
+    }
+
+    function mostrarModoFechas() {
+      const pendiente = campos.modo_fechas.value === "por_confirmar";
+      for (const campo of [campos.fecha_salida, campos.fecha_regreso]) {
+        campo.closest("label").hidden = pendiente;
+        campo.disabled = pendiente;
+      }
+      document.querySelector("#campo-vigencia").hidden = !pendiente;
+      document.querySelector("#campo-duracion-manual").hidden = !pendiente;
+      actualizarDuracion();
+    }
+
     function actualizarDuracion() {
+      if (campos.modo_fechas.value === "por_confirmar") {
+        resumenFechas.textContent = "La vigencia indica cuándo aplica la oferta. Ingresá la duración solo si ya la conocés.";
+        return;
+      }
       const resultado = calcularFechas(campos.fecha_salida.value, campos.fecha_regreso.value);
       if (resultado) {
         resumenFechas.textContent = resultado.error || resultado.duracion;
@@ -1038,7 +1245,7 @@
       }
 
       const anterior = paqueteEnEdicion;
-      const textoAnterior = anterior && !anterior.fecha_salida
+      const textoAnterior = anterior && !anterior.fecha_salida && !tieneFechasPendientes(anterior)
         ? [anterior.fechas, anterior.duracion].filter(Boolean).join(" · ")
         : "";
       resumenFechas.textContent = textoAnterior
@@ -1069,19 +1276,23 @@
         }
 
         campos.destinos_filtro.value = (paquete.destinos_filtro ?? []).join(", ");
-        document.querySelector("#quitar-galeria").hidden = !(paquete.galeria_fotos?.length);
+        campos.precio_paquete.value = paquete.precio_paquete ?? "";
         campos.destacado.checked = paquete.destacado;
-
-        if (paquete.foto) {
-          fotoActual.src = urlFoto(paquete.foto);
-          fotoActual.hidden = false;
-        }
+        galeriaAnterior = (paquete.galeria_fotos ?? []).filter(Boolean);
       } else {
         campos.categoria.value = categoriasVista[vistaActual];
       }
 
+      const pendiente = tieneFechasPendientes(paquete);
+      campos.modo_fechas.value = pendiente ? "por_confirmar" : "confirmadas";
+      campos.vigencia.value = pendiente
+        ? paquete.fechas.slice((avisoFechasPendientes + separadorVigencia).length)
+        : "";
+      campos.duracion_manual.value = pendiente ? (paquete.duracion ?? "") : "";
+
       actualizarDestinoRequerido();
-      actualizarDuracion();
+      mostrarModoFechas();
+      mostrarFotos();
       editor.hidden = false;
       campos.nombre.focus({ preventScroll: true });
       editor.scrollIntoView({ block: "start" });
@@ -1095,11 +1306,16 @@
       for (const seccion of formPaquete.querySelectorAll(".editor-opcional")) {
         seccion.open = false;
       }
-      document.querySelector("#quitar-galeria").hidden = true;
+      if (portadaNueva) URL.revokeObjectURL(portadaNueva.url);
+      fotosNuevas.forEach(foto => URL.revokeObjectURL(foto.url));
+      portadaNueva = null;
+      quitarPortada = false;
+      galeriaAnterior = [];
+      fotosNuevas = [];
+      estadoFotos.textContent = "";
       resumenFechas.textContent = "";
       mensajePaquete.textContent = "";
-      fotoActual.hidden = true;
-      fotoActual.removeAttribute("src");
+      mostrarFotos();
     }
 
     function coincideEstado(paquete, estado) {
@@ -1255,7 +1471,7 @@
       try {
         const { data, error } = await cliente
           .from("paquetes")
-          .select("id, nombre, destino, categoria, duracion, fechas, descripcion, foto, destacado, publicado, destinos_filtro, fecha_salida, fecha_regreso, regimen, vuelos, traslados, asistencia, incluye, itinerario, preguntas, galeria_fotos")
+          .select("id, nombre, destino, categoria, duracion, fechas, descripcion, foto, destacado, publicado, destinos_filtro, fecha_salida, fecha_regreso, regimen, vuelos, traslados, asistencia, incluye, itinerario, preguntas, galeria_fotos, precio_paquete")
           .order("id", { ascending: false });
 
         if (error) throw error;
@@ -1362,19 +1578,29 @@
 
       const anterior = paqueteEnEdicion;
       const publicar = evento.submitter === botonPublicar;
-      const archivo = campos.foto.files[0];
-      const fotosAdicionales = [...campos.galeria_fotos.files];
+      const archivo = portadaNueva?.archivo;
+      const fotosAdicionales = fotosNuevas.map(foto => foto.archivo);
+      const fotosConservadas = [...galeriaAnterior];
+      const galeriaModificada = fotosConservadas.length !== (anterior?.galeria_fotos ?? []).filter(Boolean).length;
 
-      const salida = campos.fecha_salida.value;
-      const regreso = campos.fecha_regreso.value;
-      const calendario = calcularFechas(salida, regreso);
+      const pendiente = campos.modo_fechas.value === "por_confirmar";
+      const salida = pendiente ? "" : campos.fecha_salida.value;
+      const regreso = pendiente ? "" : campos.fecha_regreso.value;
+      const vigencia = campos.vigencia.value.trim();
+      const calendario = pendiente
+        ? {
+            duracion: campos.duracion_manual.value.trim(),
+            fechas: avisoFechasPendientes + (vigencia ? separadorVigencia + vigencia : "")
+          }
+        : calcularFechas(salida, regreso);
 
       if (calendario?.error) {
         mensajePaquete.textContent = calendario.error;
         return;
       }
 
-      const conservarTextoAnterior = !calendario && anterior && !anterior.fecha_salida;
+      const conservarTextoAnterior = !calendario && anterior &&
+        !anterior.fecha_salida && !tieneFechasPendientes(anterior);
       const datos = {
         nombre: campos.nombre.value.trim(),
         destino: campos.destino.value.trim(),
@@ -1405,16 +1631,7 @@
         return;
       }
 
-      if (fotosAdicionales.length > 2) {
-        mensajePaquete.textContent = "Elegí hasta dos fotos adicionales.";
-        return;
-      }
-
-      const archivos = [archivo, ...fotosAdicionales].filter(Boolean);
-      if (archivos.some(foto => !extensiones[foto.type] || foto.size > 5 * 1024 * 1024)) {
-        mensajePaquete.textContent = "Elegí una foto JPG, PNG o WebP de hasta 5 MB.";
-        return;
-      }
+      if (datos.categoria === "Paquetes") datos.precio_paquete = campos.precio_paquete.value.trim() || null;
 
       ocupado = true;
       botonGuardar.disabled = true;
@@ -1424,23 +1641,23 @@
 
       try {
         if (archivo) {
-          const ruta = crypto.randomUUID() + "." + extensiones[archivo.type];
+          const ruta = rutaFotoNueva(archivo);
           const { error } = await cliente.storage.from("fotos-paquetes").upload(ruta, archivo);
 
           if (error) throw error;
           datos.foto = ruta;
+        } else if (quitarPortada) {
+          datos.foto = "";
         }
 
-        if (fotosAdicionales.length) {
-          datos.galeria_fotos = [];
+        if (fotosAdicionales.length || galeriaModificada) {
+          datos.galeria_fotos = fotosConservadas;
           for (const foto of fotosAdicionales) {
-            const ruta = crypto.randomUUID() + "." + extensiones[foto.type];
+            const ruta = rutaFotoNueva(foto);
             const { error } = await cliente.storage.from("fotos-paquetes").upload(ruta, foto);
             if (error) throw error;
             datos.galeria_fotos.push(ruta);
           }
-        } else if (campos.quitar_galeria.checked) {
-          datos.galeria_fotos = [];
         }
 
         if (publicar) datos.publicado = true;
@@ -1589,6 +1806,7 @@
 
       formLogin.addEventListener("submit", iniciarSesion);
       formPaquete.addEventListener("submit", guardarPaquete);
+      campos.modo_fechas.addEventListener("change", mostrarModoFechas);
       campos.fecha_salida.addEventListener("input", actualizarDuracion);
       campos.fecha_regreso.addEventListener("input", actualizarDuracion);
       botonSalir.addEventListener("click", cerrarSesion);
