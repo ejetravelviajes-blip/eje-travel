@@ -13,7 +13,7 @@ a { color:var(--verde) }
 button,input { font:inherit }
 img { display:block; max-width:100% }
 :focus-visible { outline:2px solid var(--verde); outline-offset:4px }
-.ancho { width:min(1190px,calc(100% - 40px)); margin-inline:auto }
+.ancho { width:min(1120px,calc(100% - 40px)); margin-inline:auto }
 .cabecera { position:sticky; top:0; z-index:2; background:#faf9f4; border-bottom:1px solid var(--borde) }
 .barra,.ruta,.cabecera-relacionados { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 18px }
 .barra { min-height:68px; padding-block:8px }
@@ -25,17 +25,10 @@ img { display:block; max-width:100% }
 .volver { background:#efefe7; color:var(--verde) }
 .ruta { margin:12px 0 26px; color:var(--gris); font-size:.84rem }
 h1,h2 { margin:0; font-family:Georgia,serif; line-height:1.12 }
-h1 { font-size:clamp(2rem,5vw,3.8rem); margin-bottom:19px }
-h2 { font-size:clamp(1.4rem,3vw,1.95rem); margin-bottom:13px }
+h1 { font-size:clamp(1.45rem,3.15vw,2.2rem); margin-bottom:16px }
+h2 { font-size:clamp(1.3rem,2.75vw,1.75rem); margin-bottom:13px }
 p { margin:0 }
 .destino { color:var(--gris); margin-bottom:6px }
-.galeria { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); grid-template-rows:repeat(2,minmax(0,1fr)); gap:7px; height:clamp(265px,37vw,475px); margin-bottom:22px }
-.galeria:not(.multiple) { display:block; height:auto }
-.galeria button { position:relative; border:0; padding:0; border-radius:22px; overflow:hidden; cursor:zoom-in; background:#edf0e6 }
-.galeria button:first-child { grid-row:1 / -1 }
-.galeria button:last-child:nth-child(2) { grid-row:1 / -1 }
-.galeria img { width:100%; height:100%; object-fit: contain; background: #edf0e6; }
-.galeria:not(.multiple) button { display:block; width:100%; height:clamp(220px,36vw,415px) }
 .foto-etiqueta { position:absolute; right:10px; bottom:10px; border-radius:24px; padding:3px 10px; background:#fff; color:var(--texto); font-size:.8rem }
 .resumen { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)); gap:14px; background:#fff; border-radius:19px; padding:17px; margin:0 0 24px }
 .resumen > div { position:relative; min-height:34px; padding-left:44px }
@@ -43,16 +36,23 @@ p { margin:0 }
 dt,.rotulo { color:var(--gris); font-size:.73rem; letter-spacing:.04em; text-transform:uppercase; font-weight:650 }
 dd { margin:0; overflow-wrap:anywhere; font-weight:650; line-height:1.35 }
 .columnas { display:grid; grid-template-columns:minmax(0,2fr) minmax(265px,1fr); gap:22px; align-items:start }
-.bloques { display:grid; gap:17px }
-.panel { background:#fff; border-radius:21px; padding:clamp(16px,3vw,28px); overflow-wrap:anywhere }
+.bloques { display:grid; gap:16px }
+.bloques .panel { padding:clamp(14px,2vw,18px) }
+.bloques .panel h2,
+#relacionados h2 { font-size:clamp(1.15rem,2.2vw,1.45rem); margin-bottom:10px }
+.bloques #faq.panel,
+.bloques #ubicacion.panel { padding:clamp(12px,1.6vw,15px) }
+#faq.panel h2,
+#ubicacion.panel h2 { font-size:1.125rem; margin-bottom:8px }
+.panel { background:#fff; border-radius:21px; padding:clamp(15px,2.45vw,23px); overflow-wrap:anywhere }
 #descripcion,#otros-incluidos,.etapa p,details p { white-space:pre-wrap; color:var(--gris) }
 .incluidos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:0; list-style:none }
 .incluidos li { padding-left:22px; position:relative }
 .incluidos li::before { content:"✓"; position:absolute; left:0; color:var(--verde) }
 .incluidos p { color:var(--gris); white-space:pre-wrap }
-.itinerario { border-left:2px solid var(--verde-claro); padding-left:15px; display:grid; gap:10px }
-.etapa { background:#f2f2eb; border-radius:12px; padding:12px; position:relative }
-.etapa::before { content:""; position:absolute; left:-21px; top:16px; width:9px; height:9px; border-radius:50%; background:var(--verde) }
+.itinerario { border-left:2px solid var(--verde-claro); padding-left:15px; display:grid; gap:8px }
+.etapa { background:#f2f2eb; border-radius:10px; padding:10px; position:relative }
+.etapa::before { content:""; position:absolute; left:-21px; top:14px; width:9px; height:9px; border-radius:50%; background:var(--verde) }
 .etapa h3 { margin:0 0 4px; font-size:1rem }
 .consulta { position:sticky; top:16px; box-shadow:0 5px 16px #29342712 }
 .pasajeros { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0 }
@@ -60,20 +60,20 @@ dd { margin:0; overflow-wrap:anywhere; font-weight:650; line-height:1.35 }
 .pasajeros input { width:100%; padding:7px 10px; border:0; border-radius:10px; background:#f0f0e9 }
 .consulta a { display:flex; margin-top:9px; text-align:center }
 .consulta .secundario { background:#efefe8; color:var(--verde) }
-details { padding:8px 0; border-top:1px solid var(--borde) }
+#faq details { padding:4px 0; border-top:1px solid var(--borde) }
+#faq summary { font-size:.875rem }
 summary { cursor:pointer; font-weight:650 }
-details p { padding:8px 0 }
-#relacionados { margin:32px 0 }
-.relacionados { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr)); gap:14px }
-.relacionados a { display:block; overflow:hidden; border-radius:17px; background:#fff; color:var(--texto); text-decoration:none }
-.relacionados img { width:100%; height:clamp(130px, 17vw, 175px); object-fit: contain; background: #edf0e6; }
-#ubicacion iframe { display:block; width:100%; height:clamp(150px, 24vw, 220px); margin-bottom:10px; border:0; border-radius:12px; background:#edf0e6 }
+#faq details p { padding:6px 0 3px }
+#relacionados { margin:clamp(42px, 5vw, 58px) 0 32px }
+.relacionados { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),225px)); gap:12px }
+.relacionados a { display:block; max-width:225px; overflow:hidden; border-radius:13px; background:#fff; color:var(--texto); text-decoration:none }
+.relacionados img { width:100%; height:clamp(100px, 13vw, 128px); object-fit: contain; background: #edf0e6; }
+#ubicacion iframe { display:block; width:100%; height:clamp(118px, 16vw, 152px); margin-bottom:8px; border:0; border-radius:12px; background:#edf0e6 }
 #ubicacion a { font-size:.85rem }
 @media(max-width:500px) {
   .relacionados { grid-template-columns:minmax(0,1fr) }
-  .relacionados a { width:100%; max-width:340px }
 }
-.relacionados div { padding:13px }
+.relacionados div { padding:11px }
 .relacionados p { color:var(--gris); font-size:.85rem }
 .pie { margin-top:36px; background:#efefe7; padding:22px 0 }
 #visor { width:min(900px,calc(100% - 28px)); max-height:calc(100dvh - 24px); margin:auto; padding:0; border:0; border-radius:16px; background:#202b1d; color:#fff }
@@ -86,16 +86,12 @@ details p { padding:8px 0 }
   .cabecera { position:static }
   .columnas { grid-template-columns:1fr }
   .consulta { position:static }
-  .galeria { height:auto; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto }
-  .galeria button:first-child { grid-column:1 / -1; grid-row:auto; aspect-ratio:16/10 }
-  .galeria button:last-child:nth-child(2) { grid-row:auto }
-  .galeria button:not(:first-child) { aspect-ratio:16/9 }
 }
 @media(max-width:410px) { .incluidos { grid-template-columns:1fr } .logo { width:120px } }
 
 .ruta { margin:16px 0 20px; }
 .pie-agencia { margin-top:36px; padding:26px 0; border-top:1px solid var(--borde); background:#edeee5 }
-.pie-agencia-contenido { width:min(1190px,calc(100% - 40px)); margin-inline:auto; display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) minmax(0,1fr); gap:18px 28px }
+.pie-agencia-contenido { width:min(1120px,calc(100% - 40px)); margin-inline:auto; display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) minmax(0,1fr); gap:18px 28px }
 .pie-agencia .logo-mini { width:min(100%,170px); height:auto; mix-blend-mode:multiply }
 .pie-agencia h2 { margin:0 0 9px; font:700 .95rem/1.3 'Segoe UI',Arial,sans-serif; color:var(--verde) }
 .pie-agencia .info-row { display:flex; gap:8px; align-items:flex-start; margin-bottom:7px; font-size:.84rem; overflow-wrap:anywhere }
@@ -108,7 +104,6 @@ details p { padding:8px 0 }
   .pie-agencia .pie-marca { grid-column:1 / -1 }
 }
 @media(max-width:480px) { .pie-agencia-contenido { grid-template-columns:1fr } }
-  #incluye h2 { font-size: clamp(1.35rem, 3vw, 1.75rem); }
   #incluye .incluidos {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
     gap: 10px;
@@ -167,6 +162,82 @@ details p { padding:8px 0 }
       });
     })();
   </script>
+<style>
+
+  #bloque-precio { margin-bottom: 14px; }
+  #precio-paquete {
+    margin-top: 4px;
+    color: var(--verde);
+    font-size: 1.12rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .carrusel-fotos {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+  }
+
+  .carrusel-fotos button.flecha-foto {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #314726;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .carrusel-fotos button.flecha-foto::before {
+    content: "";
+    box-sizing: border-box;
+    width: 13px;
+    height: 13px;
+    border: solid currentColor;
+    border-width: 3px 3px 0 0;
+    transform: rotate(45deg);
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff);
+  }
+
+  .carrusel-fotos button.flecha-foto-anterior::before { transform: rotate(-135deg); }
+  .carrusel-fotos button.flecha-foto:hover { color: #172712; }
+  .carrusel-fotos button.flecha-foto:focus-visible { outline: 2px solid #40572e; border-radius: 8px; }
+  .flecha-foto-anterior { left: 4px; }
+  .flecha-foto-siguiente { right: 4px; }
+
+  .galeria {
+    --altura-foto: clamp(228px, 43vh, 330px);
+    width: min(100%, calc(var(--altura-foto) * var(--proporcion-foto, 1.5)));
+    margin: 0 auto 18px;
+  }
+
+  .galeria .ampliar-foto {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: zoom-in;
+    background: #edf0e6;
+  }
+  .galeria img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: var(--altura-foto);
+    object-fit: contain;
+  }
+</style>
 </head>
 <body>
 <main class="ancho">
@@ -187,6 +258,10 @@ details p { padding:8px 0 }
         <section class="panel" id="faq" hidden><h2>Preguntas frecuentes del viaje</h2><div id="preguntas"></div></section>
       </div>
       <aside class="panel consulta" aria-label="Consulta sobre el paquete">
+        <div id="bloque-precio" hidden>
+          <p class="rotulo">Precio del paquete</p>
+          <p id="precio-paquete"></p>
+        </div>
         <div id="bloque-fecha" hidden><p class="rotulo">Fechas del viaje</p><p id="fechas"></p></div>
         <div id="consulta-whatsapp" hidden>
           <div class="pasajeros">
@@ -323,28 +398,48 @@ function mostrarGaleria(cliente, viaje) {
     texto("contador", (actual + 1) + " / " + rutas.length);
   }
 
-  for (const [posicion, ruta] of rutas.entries()) {
-    const boton = crear("button");
-    boton.type = "button";
-    boton.setAttribute("aria-label", "Ampliar foto " + (posicion + 1));
-    const img = crear("img");
-    img.src = fotoPublica(cliente, ruta);
-    img.alt = "Foto de " + viaje.destino;
-    boton.append(img);
-    if (posicion === rutas.length - 1) {
-      const etiqueta = crear("span", rutas.length === 1 ? "Ampliar foto" : "Ver todas las fotos");
-      etiqueta.className = "foto-etiqueta";
-      boton.append(etiqueta);
+  const botonFoto = crear("button");
+  botonFoto.type = "button";
+  botonFoto.className = "ampliar-foto";
+  const imagen = crear("img");
+  imagen.addEventListener("load", () => {
+    if (imagen.naturalHeight) {
+      galeria.style.setProperty("--proporcion-foto", imagen.naturalWidth / imagen.naturalHeight);
     }
-    boton.onclick = () => { verFoto(posicion); visor.showModal(); };
-    galeria.append(boton);
+  });
+  const etiqueta = crear("span", "Ampliar foto");
+  etiqueta.className = "foto-etiqueta";
+  botonFoto.append(imagen, etiqueta);
+  galeria.append(botonFoto);
+  galeria.classList.add("carrusel-fotos");
+
+  let fotoActual = 0;
+  function mostrarFoto() {
+    imagen.src = fotoPublica(cliente, rutas[fotoActual]);
+    imagen.alt = "Foto " + (fotoActual + 1) + " de " + rutas.length + " · " + viaje.destino;
+    botonFoto.setAttribute("aria-label", "Ampliar foto " + (fotoActual + 1) + " de " + rutas.length);
+  }
+  botonFoto.onclick = () => { verFoto(fotoActual); visor.showModal(); };
+  mostrarFoto();
+
+  if (rutas.length > 1) {
+    for (const [paso, lado] of [[-1, "anterior"], [1, "siguiente"]]) {
+      const boton = crear("button");
+      boton.type = "button";
+      boton.className = "flecha-foto flecha-foto-" + lado;
+      boton.setAttribute("aria-label", "Foto " + lado);
+      boton.onclick = () => {
+        fotoActual = (fotoActual + paso + rutas.length) % rutas.length;
+        mostrarFoto();
+      };
+      galeria.append(boton);
+    }
   }
   porId("anterior").hidden = rutas.length === 1;
   porId("siguiente").hidden = rutas.length === 1;
   porId("anterior").onclick = () => verFoto(actual - 1);
   porId("siguiente").onclick = () => verFoto(actual + 1);
   porId("cerrar-visor").onclick = () => visor.close();
-  galeria.classList.toggle("multiple", rutas.length > 1);
   galeria.hidden = false;
 }
 
@@ -406,6 +501,10 @@ function mostrarBloques(idLista, idSeccion, contenido, preguntas = false) {
 }
 
 function mostrarConsulta(viaje) {
+  const precio = (viaje.categoria || "Paquetes") === "Paquetes" ? viaje.precio_paquete?.trim() : "";
+  texto("precio-paquete", precio);
+  porId("bloque-precio").hidden = !precio;
+
   texto("fechas", viaje.fechas);
   porId("bloque-fecha").hidden = !viaje.fechas?.trim();
 
@@ -458,7 +557,7 @@ async function cargar() {
   try {
     const cliente = window.supabase.createClient(urlSupabase, clavePublicable, { auth:{persistSession:false} });
     const { data: viaje, error } = await cliente.from("paquetes")
-      .select("nombre,destino,fechas,duracion,descripcion,foto,regimen,vuelos,traslados,asistencia,incluye,itinerario,preguntas,galeria_fotos")
+      .select("nombre,destino,fechas,duracion,descripcion,foto,regimen,vuelos,traslados,asistencia,incluye,itinerario,preguntas,galeria_fotos,categoria,precio_paquete")
       .eq("id", id).eq("publicado", true).neq("categoria", "Financiación").maybeSingle();
     if (error) throw error;
     if (!viaje) { texto("estado", "Este paquete ya no está disponible."); return; }

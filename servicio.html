@@ -893,6 +893,65 @@
   .catalogo-viajes .filtros-destino { margin-block-end: clamp(16px, 2vw, 28px); }
   .filtros-destino[hidden] { display: none; }
 </style>
+<style>
+  .catalogo-viajes .carrusel-fotos .foto-paquete {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 240px;
+    aspect-ratio: auto 16 / 9;
+    object-fit: contain;
+    background: #edf0e6;
+  }
+</style>
+<style>
+  .catalogo-viajes .contenido-paquete .precio-paquete {
+    color: #314726;
+    font-size: 1.125rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .carrusel-fotos {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+  }
+
+  .carrusel-fotos button.flecha-foto {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #314726;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .carrusel-fotos button.flecha-foto::before {
+    content: "";
+    box-sizing: border-box;
+    width: 13px;
+    height: 13px;
+    border: solid currentColor;
+    border-width: 3px 3px 0 0;
+    transform: rotate(45deg);
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff);
+  }
+
+  .carrusel-fotos button.flecha-foto-anterior::before { transform: rotate(-135deg); }
+  .carrusel-fotos button.flecha-foto:hover { color: #172712; }
+  .carrusel-fotos button.flecha-foto:focus-visible { outline: 2px solid #40572e; border-radius: 8px; }
+  .flecha-foto-anterior { left: 4px; }
+  .flecha-foto-siguiente { right: 4px; }
+</style>
 </head>
 
 <body data-servicio>
@@ -1300,6 +1359,41 @@ if(form){
           .toLocaleLowerCase("es");
       }
 
+      function agregarFotosTarjeta(cliente, viaje, tarjeta) {
+        const rutas = [...new Set([viaje.foto, ...(viaje.galeria_fotos ?? [])].filter(Boolean))];
+        if (!rutas.length) return;
+        const imagen = document.createElement("img");
+        imagen.className = "foto-paquete";
+        imagen.width = 640;
+        imagen.height = 360;
+        imagen.loading = "eager";
+        imagen.decoding = "async";
+
+        const galeria = document.createElement("div");
+        galeria.className = "carrusel-fotos";
+        galeria.append(imagen);
+        tarjeta.append(galeria);
+        let actual = 0;
+        function mostrarFoto() {
+          imagen.src = cliente.storage.from("fotos-paquetes").getPublicUrl(rutas[actual]).data.publicUrl;
+          imagen.alt = "Foto " + (actual + 1) + " de " + rutas.length + " · " + viaje.destino;
+        }
+        mostrarFoto();
+
+        if (rutas.length < 2) return;
+        for (const [paso, lado] of [[-1, "anterior"], [1, "siguiente"]]) {
+          const boton = document.createElement("button");
+          boton.type = "button";
+          boton.className = "flecha-foto flecha-foto-" + lado;
+          boton.setAttribute("aria-label", "Foto " + lado + " de " + viaje.nombre);
+          boton.addEventListener("click", () => {
+            actual = (actual + paso + rutas.length) % rutas.length;
+            mostrarFoto();
+          });
+          galeria.append(boton);
+        }
+      }
+
       function mostrarTarjetas(cliente, lista, estado, viajes, mensajeVacio) {
         lista.replaceChildren();
         estado.textContent = viajes.length ? "" : mensajeVacio;
@@ -1312,15 +1406,7 @@ if(form){
             tarjeta.dataset.paqueteId = String(viaje.id);
           }
 
-          if (viaje.foto) {
-            const imagen = document.createElement("img");
-            imagen.className = "foto-paquete";
-            imagen.src = cliente.storage.from("fotos-paquetes")
-              .getPublicUrl(viaje.foto).data.publicUrl;
-            imagen.alt = "Foto de " + viaje.destino;
-            imagen.loading = "lazy";
-            tarjeta.append(imagen);
-          }
+          agregarFotosTarjeta(cliente, viaje, tarjeta);
 
           const contenido = document.createElement("div");
           contenido.className = "contenido-paquete";
@@ -1330,7 +1416,8 @@ if(form){
             ["h3", viaje.nombre, ""],
             ["p", viaje.destino, ""],
             ["p", viaje.fechas, "fecha-paquete"],
-            ["p", viaje.descripcion, "descripcion-paquete"]
+            ["p", viaje.descripcion, "descripcion-paquete"],
+            ["p", (viaje.categoria || "Paquetes") === "Paquetes" ? viaje.precio_paquete?.trim() : "", "precio-paquete"]
           ];
 
           for (const [etiqueta, texto, clase] of campos) {
@@ -1510,7 +1597,7 @@ if(form){
 
           while (true) {
             let consulta = cliente.from("paquetes")
-              .select("id, nombre, destino, categoria, duracion, fechas, descripcion, foto, destacado, destinos_filtro")
+              .select("id, nombre, destino, categoria, duracion, fechas, descripcion, foto, galeria_fotos, destacado, destinos_filtro, precio_paquete")
               .eq("publicado", true)
               .order("id", { ascending: false })
               .limit(250);
