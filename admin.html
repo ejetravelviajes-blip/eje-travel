@@ -559,6 +559,15 @@
   .metricas-web dd { margin: 4px 0 0; font-size: 1.6rem; font-weight: 700; color: var(--verde); }
     .acciones button.eliminar-publicacion { color: #8b2824; border-color: #c99b97; background: #fff; }
     .acciones button.eliminar-publicacion:hover { background: #f9ecea; }
+
+    .lista-hoteles-admin { display:grid; gap:10px; margin:12px 0 }
+    .hotel-editor { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto; align-items:end; gap:9px 12px; padding:12px; border:1px solid #dce3d5; border-radius:12px }
+    .hotel-editor .nota-hotel { grid-column:1/-1 }
+    .hotel-editor button { white-space:nowrap }
+    @media(max-width:620px) {
+      .hotel-editor { grid-template-columns:1fr }
+      .hotel-editor button { justify-self:start }
+    }
 </style>
 </head>
 
@@ -782,6 +791,27 @@
               <small>Indicá la moneda y si el importe es por persona o por paquete.</small>
             </label>
 
+            <details id="campo-precios-hoteles" class="campo-completo editor-opcional" hidden>
+              <summary>Precios con hoteles</summary>
+              <div class="campos-opcionales">
+                <p class="campo-completo">Cargá una opción por hotel. Incluí la moneda en el precio y, si corresponde, la base de ocupación en la aclaración.</p>
+                <div id="lista-hoteles-admin" class="campo-completo lista-hoteles-admin"></div>
+                <div class="campo-completo">
+                  <button id="agregar-hotel" class="secundario" type="button">Agregar hotel</button>
+                  <small id="estado-precios-hoteles" role="status"></small>
+                </div>
+              </div>
+            </details>
+
+            <template id="fila-hotel">
+              <div class="hotel-editor">
+                <label>Hotel <input data-hotel="nombre" maxlength="180" placeholder="Ej. Iberostar Selection Praia do Forte"></label>
+                <label>Precio <input data-hotel="precio" maxlength="100" placeholder="Ej. USD 2.195"></label>
+                <button class="secundario" type="button" data-quitar-hotel>Quitar hotel</button>
+                <label class="nota-hotel">Aclaración (opcional) <input data-hotel="nota" maxlength="220" placeholder="Ej. Por persona en base doble · All Inclusive"></label>
+              </div>
+            </template>
+
             <div class="campo-completo zona-foto campos-opcionales">
               <label class="campo-completo">
                 Foto de portada
@@ -917,6 +947,11 @@
     const galeriaEditor = document.querySelector("#galeria-editor");
     const estadoFotos = document.querySelector("#estado-fotos");
     const campoPrecioPaquete = document.querySelector("#campo-precio-paquete");
+    const campoHoteles = document.querySelector("#campo-precios-hoteles");
+    const listaHoteles = document.querySelector("#lista-hoteles-admin");
+    const botonAgregarHotel = document.querySelector("#agregar-hotel");
+    let hotelesDisponibles = false;
+
     const mensajePaquete = document.querySelector("#mensaje-paquete");
 
     const etiquetasEstado = {
@@ -975,9 +1010,33 @@
 
     periodoGa4.addEventListener("change", cargarMetricas);
 
+    function agregarFilaHotel(hotel = {}) {
+      const fila = document.querySelector("#fila-hotel").content.firstElementChild.cloneNode(true);
+      for (const campo of fila.querySelectorAll("[data-hotel]")) {
+        campo.value = hotel[campo.dataset.hotel] ?? "";
+      }
+      fila.querySelector("[data-quitar-hotel]").onclick = () => {
+        fila.remove();
+        botonAgregarHotel.focus();
+      };
+      listaHoteles.append(fila);
+      return fila;
+    }
+
+    botonAgregarHotel.onclick = () => agregarFilaHotel().querySelector("input").focus();
+
+    function leerHoteles() {
+      return Array.from(listaHoteles.children, fila =>
+        Object.fromEntries(Array.from(fila.querySelectorAll("[data-hotel]"), campo =>
+          [campo.dataset.hotel, campo.value.trim()]
+        ))
+      ).filter(hotel => hotel.nombre || hotel.precio || hotel.nota);
+    }
+
     function actualizarDestinoRequerido() {
       const categoria = campos.categoria.value;
       campoPrecioPaquete.hidden = categoria !== "Paquetes";
+      campoHoteles.hidden = categoria !== "Paquetes";
       document.querySelector("#etiqueta-nombre").textContent = categoria === "Paquetes"
         ? "Nombre del paquete" : "Nombre de la publicación";
     }
@@ -1283,6 +1342,12 @@
         campos.categoria.value = categoriasVista[vistaActual];
       }
 
+      listaHoteles.replaceChildren();
+      for (const hotel of paquete?.precios_hoteles ?? []) agregarFilaHotel(hotel);
+      botonAgregarHotel.disabled = !hotelesDisponibles;
+      document.querySelector("#estado-precios-hoteles").textContent = hotelesDisponibles
+        ? "" : "Ejecutá la actualización de Supabase para habilitar los precios con hoteles.";
+
       const pendiente = tieneFechasPendientes(paquete);
       campos.modo_fechas.value = pendiente ? "por_confirmar" : "confirmadas";
       campos.vigencia.value = pendiente
@@ -1303,6 +1368,7 @@
       paqueteEnEdicion = null;
       botonQueAbrioEditor = null;
       formPaquete.reset();
+      listaHoteles.replaceChildren();
       for (const seccion of formPaquete.querySelectorAll(".editor-opcional")) {
         seccion.open = false;
       }
@@ -1469,11 +1535,15 @@
       mensajeLista.textContent = "Cargando publicaciones…";
 
       try {
-        const { data, error } = await cliente
-          .from("paquetes")
-          .select("id, nombre, destino, categoria, duracion, fechas, descripcion, foto, destacado, publicado, destinos_filtro, fecha_salida, fecha_regreso, regimen, vuelos, traslados, asistencia, incluye, itinerario, preguntas, galeria_fotos, precio_paquete")
+        const camposLista = "id, nombre, destino, categoria, duracion, fechas, descripcion, foto, destacado, publicado, destinos_filtro, fecha_salida, fecha_regreso, regimen, vuelos, traslados, asistencia, incluye, itinerario, preguntas, galeria_fotos, precio_paquete";
+        const consultar = seleccion => cliente.from("paquetes").select(seleccion)
           .order("id", { ascending: false });
 
+        let { data, error } = await consultar(camposLista + ", precios_hoteles");
+        hotelesDisponibles = !error;
+        if (error?.code === "42703" && error.message.includes("precios_hoteles")) {
+          ({ data, error } = await consultar(camposLista));
+        }
         if (error) throw error;
 
         paquetes = data;
@@ -1631,7 +1701,18 @@
         return;
       }
 
-      if (datos.categoria === "Paquetes") datos.precio_paquete = campos.precio_paquete.value.trim() || null;
+      if (datos.categoria === "Paquetes") {
+        datos.precio_paquete = campos.precio_paquete.value.trim() || null;
+        if (hotelesDisponibles) {
+          const hoteles = leerHoteles();
+          if (hoteles.some(hotel => !hotel.nombre || !hotel.precio)) {
+            campoHoteles.open = true;
+            mensajePaquete.textContent = "Completá el hotel y el precio de cada opción, o quitá la fila incompleta.";
+            return;
+          }
+          datos.precios_hoteles = hoteles;
+        }
+      }
 
       ocupado = true;
       botonGuardar.disabled = true;
