@@ -951,6 +951,42 @@
   .carrusel-fotos button.flecha-foto:focus-visible { outline: 2px solid #40572e; border-radius: 8px; }
   .flecha-foto-anterior { left: 4px; }
   .flecha-foto-siguiente { right: 4px; }
+
+  header.site-header { padding-block: 8px; gap: 8px 16px; }
+  .site-header .logo img { height: 42px; max-width: min(100%, 210px); }
+  .site-header .nav-link { padding-inline: 9px; }
+  .catalogo-viajes, section.contact-section {
+    padding: clamp(22px, 3.55vw, 41px) max(clamp(16px, 3.6vw, 50px), calc((100% - 1020px) / 2));
+  }
+  #volver-servicios { margin-bottom: 13px; }
+  .catalogo-viajes > h2, .contact-intro h2 { font-size: clamp(1.42rem, 2.7vw, 1.95rem); margin-bottom: 13px; }
+  #intro-servicio { margin-bottom: clamp(18px, 3.4vw, 36px); line-height: 1.55; }
+  .catalogo-viajes #filtros-promociones:not(:empty) { margin-block-end: clamp(14px, 1.8vw, 24px); }
+  .catalogo-viajes .filtros-destino button { padding-inline: 10px; }
+  #promociones .grilla-viajes { gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr)); }
+  .catalogo-viajes .carrusel-fotos .foto-paquete { max-height: 218px; }
+  #promociones .contenido-paquete { padding: 12px; gap: 5px; }
+  #promociones .contenido-paquete h3 { font-size: 1.07rem; }
+  .catalogo-viajes .contenido-paquete .fecha-paquete { font-size: .84rem; padding: 4px 8px; }
+  .catalogo-viajes .contenido-paquete .precio-paquete { font-size: 1.03rem; }
+  .sin-publicaciones #estado-promociones { padding: 17px 19px 5px; }
+  #consulta-servicio { padding: 0 19px 17px; }
+  #contact_us .contact-wrap { gap: clamp(16px, 3.5vw, 32px); padding: clamp(16px, 2.4vw, 28px); }
+  #contact-form { gap: 8px; }
+  #contact-form textarea { min-height: 76px; }
+  .pie-agencia {
+    padding: 21px max(clamp(16px, 3.6vw, 50px), calc((100% - 1020px) / 2)) 26px;
+  }
+  .pie-agencia-contenido { gap: 16px 26px; }
+  .pie-agencia .logo-mini { width: min(100%, 155px); }
+  .pie-agencia h2 { margin-bottom: 8px; }
+  .pie-agencia .info-row { margin-bottom: 6px; }
+  .whatsapp-float { width: 48px; height: 48px; }
+  .whatsapp-float svg { width: 25px; height: 25px; }
+  @media (pointer: coarse) {
+    .filtros-destino button, .catalogo-viajes .consulta-paquete, .ver-detalle, .btn-send { min-height: 44px; }
+    #contact-form input:not([type="checkbox"]), #contact-form textarea { font-size: 16px; }
+  }
 </style>
 </head>
 
