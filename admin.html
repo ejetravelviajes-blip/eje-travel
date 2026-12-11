@@ -353,6 +353,12 @@
     }
 
     .pausado { background: #ffdf9b; color: #654306; }
+    .vencido { background: #f2dbd5; color: #743a30; }
+    #dialogo-reactivar { width: min(420px, calc(100% - 32px)); padding: 24px; border: 1px solid #d1d6c9; border-radius: 14px; }
+    #dialogo-reactivar::backdrop { background: #18201980; }
+    #form-reactivar { display: grid; gap: 12px; }
+    #form-reactivar > :is(h2, p) { margin: 0; }
+    #mensaje-reactivar:empty { display: none; }
     .destacado { background: var(--blanco); color: var(--verde); }
 
     .cuerpo-paquete {
@@ -696,6 +702,7 @@
             <button type="button" data-estado="todos" aria-pressed="true">Todos</button>
             <button type="button" data-estado="publicados" aria-pressed="false">Publicados</button>
             <button type="button" data-estado="pausados" aria-pressed="false">Pausados</button>
+            <button type="button" data-estado="vencidos" aria-pressed="false">Vencidos</button>
             <button type="button" data-estado="destacados" aria-pressed="false">Destacados</button>
           </div>
 
@@ -768,6 +775,12 @@
             <label class="campo-tercio">
               Fecha de regreso
               <input name="fecha_regreso" type="date">
+            </label>
+
+            <label class="campo-completo">
+              Publicar hasta (opcional)
+              <input name="vigencia_hasta" type="date" aria-describedby="ayuda-vigencia-hasta">
+              <small id="ayuda-vigencia-hasta">La publicación se muestra hasta el final de ese día, hora argentina. Si lo dejás vacío, se usa la fecha de regreso cuando esté cargada.</small>
             </label>
 
             <p class="campo-completo" id="resumen-fechas" role="status"></p>
@@ -905,6 +918,22 @@
     </section>
   </main>
 
+  <dialog id="dialogo-reactivar" aria-labelledby="titulo-reactivar">
+    <form id="form-reactivar">
+      <h2 id="titulo-reactivar">Reactivar publicación</h2>
+      <p id="nombre-reactivar"></p>
+      <label>
+        Nueva fecha de fin de publicación
+        <input name="nueva_vigencia" type="date" required autofocus>
+      </label>
+      <p id="mensaje-reactivar" role="status"></p>
+      <div class="acciones">
+        <button id="cancelar-reactivar" type="button" class="secundario">Cancelar</button>
+        <button type="submit">Reactivar</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const urlSupabase = "https://zfoekefallltoclbzqpz.supabase.co";
@@ -939,6 +968,16 @@
     const tituloEditor = document.querySelector("#titulo-editor");
     const formPaquete = document.querySelector("#form-paquete");
     const campos = formPaquete.elements;
+    const dialogoReactivar = document.querySelector("#dialogo-reactivar");
+    const formReactivar = document.querySelector("#form-reactivar");
+    const fechaReactivar = formReactivar.elements.nueva_vigencia;
+    const mensajeReactivar = document.querySelector("#mensaje-reactivar");
+    const botonCancelarReactivar = document.querySelector("#cancelar-reactivar");
+    const botonConfirmarReactivar = formReactivar.querySelector("[type=submit]");
+    const formatoDiaArgentina = new Intl.DateTimeFormat("en", {
+      timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit"
+    });
+    let paqueteParaReactivar = null;
     const botonCrear = document.querySelector("#crear-paquete");
     const botonGuardar = document.querySelector("#guardar-paquete");
     const botonPublicar = document.querySelector("#guardar-publicar");
@@ -958,6 +997,7 @@
       todos: "Todos",
       publicados: "Publicados",
       pausados: "Pausados",
+      vencidos: "Vencidos",
       destacados: "Destacados"
     };
 
@@ -1329,6 +1369,7 @@
         : vistaActual === "paquetes" ? "Nuevo paquete" : "Nueva publicación · " + categoriasVista[vistaActual];
       botonGuardar.textContent = paquete ? "Guardar cambios" : "Guardar como pausado";
 
+      campos.vigencia_hasta.value = paquete?.vigencia_hasta ?? "";
       if (paquete) {
         for (const campo of ["nombre", "destino", "categoria", "fecha_salida", "fecha_regreso", "descripcion", "regimen", "vuelos", "traslados", "asistencia", "incluye", "itinerario", "preguntas"]) {
           campos[campo].value = paquete[campo] ?? "";
@@ -1384,21 +1425,40 @@
       mostrarFotos();
     }
 
-    function coincideEstado(paquete, estado) {
-      return estado === "todos"
-        || (estado === "publicados" && paquete.publicado)
-        || (estado === "pausados" && !paquete.publicado)
+    function hoyEnArgentina() {
+      const partes = Object.fromEntries(formatoDiaArgentina.formatToParts(new Date())
+        .map(({ type, value }) => [type, value]));
+      return `${partes.year}-${partes.month}-${partes.day}`;
+    }
+
+    function fechaFinPublicacion(paquete) {
+      return paquete.vigencia_hasta || paquete.fecha_regreso || null;
+    }
+
+    function estadoPublicacion(paquete, hoy = hoyEnArgentina()) {
+      const fin = fechaFinPublicacion(paquete);
+      if (fin && fin < hoy) return "Vencido";
+      return paquete.publicado ? "Publicado" : "Pausado";
+    }
+
+    function coincideEstado(paquete, estado, hoy) {
+      if (estado === "todos") return true;
+      const actual = estadoPublicacion(paquete, hoy);
+      return (estado === "publicados" && actual === "Publicado")
+        || (estado === "pausados" && actual === "Pausado")
+        || (estado === "vencidos" && actual === "Vencido")
         || (estado === "destacados" && paquete.destacado);
     }
 
     function mostrarPaquetes() {
       const texto = busqueda.value.trim().toLocaleLowerCase("es");
       const categoria = categoriasVista[vistaActual];
+      const hoy = hoyEnArgentina();
       const publicaciones = paquetes.filter(paquete => (paquete.categoria || "Paquetes") === categoria);
 
       for (const boton of botonesEstado) {
         const estado = boton.dataset.estado;
-        const cantidad = publicaciones.filter(paquete => coincideEstado(paquete, estado)).length;
+        const cantidad = publicaciones.filter(paquete => coincideEstado(paquete, estado, hoy)).length;
 
         boton.textContent = etiquetasEstado[estado] + " (" + cantidad + ")";
         boton.setAttribute("aria-pressed", String(estado === filtroEstado));
@@ -1408,7 +1468,7 @@
         const palabras = (paquete.nombre + " " + paquete.destino).toLocaleLowerCase("es");
 
         return palabras.includes(texto)
-          && coincideEstado(paquete, filtroEstado);
+          && coincideEstado(paquete, filtroEstado, hoy);
       });
 
       lista.replaceChildren();
@@ -1440,8 +1500,9 @@
         etiquetas.className = "etiquetas";
 
         const estado = document.createElement("span");
-        estado.className = paquete.publicado ? "estado" : "estado pausado";
-        estado.textContent = paquete.publicado ? "Publicado" : "Pausado";
+        const estadoActual = estadoPublicacion(paquete, hoy);
+        estado.className = "estado " + estadoActual.toLowerCase();
+        estado.textContent = estadoActual;
         etiquetas.append(estado);
 
         if (paquete.destacado) {
@@ -1468,7 +1529,9 @@
 
         const fechas = document.createElement("p");
         fechas.className = "fechas-paquete";
-        fechas.textContent = [paquete.duracion, paquete.fechas].filter(Boolean).join(" · ");
+        const fin = fechaFinPublicacion(paquete);
+        const textoFin = fin ? "Publicación hasta " + formatoFecha.format(new Date(fin + "T00:00:00Z")) : "";
+        fechas.textContent = [paquete.duracion, paquete.fechas, textoFin].filter(Boolean).join(" · ");
 
         const acciones = document.createElement("div");
         acciones.className = "acciones";
@@ -1482,8 +1545,12 @@
 
         const cambiarEstado = document.createElement("button");
         cambiarEstado.type = "button";
-        cambiarEstado.textContent = paquete.publicado ? "Pausar" : "Publicar";
-        cambiarEstado.addEventListener("click", () => cambiarPublicacion(paquete));
+        cambiarEstado.textContent = estadoActual === "Vencido" ? "Reactivar"
+          : estadoActual === "Publicado" ? "Pausar" : "Publicar";
+        cambiarEstado.addEventListener("click", () => {
+          if (estadoPublicacion(paquete) === "Vencido") abrirReactivacion(paquete);
+          else cambiarPublicacion(paquete);
+        });
 
         const eliminar = document.createElement("button");
         eliminar.type = "button";
@@ -1494,7 +1561,7 @@
 
         acciones.append(editar, cambiarEstado, eliminar);
 
-        if (anuncioDisponible && paquete.publicado && paquete.categoria === "Promociones") {
+        if (anuncioDisponible && estadoActual === "Publicado" && paquete.categoria === "Promociones") {
           const anuncio = document.createElement("button");
           anuncio.type = "button";
           anuncio.className = "secundario";
@@ -1535,7 +1602,7 @@
       mensajeLista.textContent = "Cargando publicaciones…";
 
       try {
-        const camposLista = "id, nombre, destino, categoria, duracion, fechas, descripcion, foto, destacado, publicado, destinos_filtro, fecha_salida, fecha_regreso, regimen, vuelos, traslados, asistencia, incluye, itinerario, preguntas, galeria_fotos, precio_paquete";
+        const camposLista = "id, nombre, destino, categoria, duracion, fechas, descripcion, foto, destacado, publicado, destinos_filtro, fecha_salida, fecha_regreso, vigencia_hasta, regimen, vuelos, traslados, asistencia, incluye, itinerario, preguntas, galeria_fotos, precio_paquete";
         const consultar = seleccion => cliente.from("paquetes").select(seleccion)
           .order("id", { ascending: false });
 
@@ -1583,6 +1650,50 @@
         mensajeLista.textContent = "No se pudo actualizar el anuncio de inicio.";
       } finally {
         ocupado = false;
+      }
+    }
+
+    function abrirReactivacion(paquete) {
+      if (ocupado) return;
+      paqueteParaReactivar = paquete;
+      formReactivar.reset();
+      fechaReactivar.min = hoyEnArgentina();
+      mensajeReactivar.textContent = "";
+      document.querySelector("#nombre-reactivar").textContent = paquete.nombre;
+      dialogoReactivar.showModal();
+    }
+
+    async function reactivarPublicacion(evento) {
+      evento.preventDefault();
+      const paquete = paqueteParaReactivar;
+      const fecha = fechaReactivar.value;
+      if (ocupado || !paquete) return;
+      if (!fecha || fecha < hoyEnArgentina()) {
+        fechaReactivar.min = hoyEnArgentina();
+        mensajeReactivar.textContent = "Elegí una fecha de hoy o posterior.";
+        return;
+      }
+
+      ocupado = true;
+      botonConfirmarReactivar.disabled = true;
+      botonCancelarReactivar.disabled = true;
+      mensajeReactivar.textContent = "Reactivando…";
+      try {
+        const { error } = await cliente.from("paquetes")
+          .update({ vigencia_hasta: fecha, publicado: true })
+          .eq("id", paquete.id).select("id").single();
+        if (error) throw error;
+
+        dialogoReactivar.close();
+        if (filtroEstado === "vencidos") filtroEstado = "publicados";
+        if (await cargarPaquetes()) mensajeLista.textContent = "Publicación reactivada.";
+      } catch (error) {
+        console.error(error.message);
+        mensajeReactivar.textContent = "No se pudo reactivar. Intentá de nuevo.";
+      } finally {
+        ocupado = false;
+        botonConfirmarReactivar.disabled = false;
+        botonCancelarReactivar.disabled = false;
       }
     }
 
@@ -1677,6 +1788,7 @@
         categoria: campos.categoria.value,
         fecha_salida: salida || null,
         fecha_regreso: regreso || null,
+        vigencia_hasta: campos.vigencia_hasta.value || null,
         duracion: conservarTextoAnterior ? anterior.duracion : calendario?.duracion ?? "",
         fechas: conservarTextoAnterior ? anterior.fechas : calendario?.fechas ?? "",
         descripcion: campos.descripcion.value.trim(),
@@ -1695,6 +1807,18 @@
         )],
         destacado: campos.destacado.checked
       };
+
+      const hoy = hoyEnArgentina();
+      const fin = fechaFinPublicacion(datos);
+      if (publicar && fin && fin < hoy) {
+        mensajePaquete.textContent = "Elegí una fecha de fin de publicación de hoy o posterior.";
+        campos.vigencia_hasta.focus();
+        return;
+      }
+      // Guardar una edición de una ficha vencida solo cambia su vigencia.
+      if (!publicar && anterior && estadoPublicacion(anterior, hoy) === "Vencido" && (!fin || fin >= hoy)) {
+        datos.publicado = false;
+      }
 
       if (!datos.nombre || !datos.destino) {
         mensajePaquete.textContent = "Completá el nombre y el destino.";
@@ -1851,7 +1975,7 @@
           paquete.nombre,
           paquete.destino,
           paquete.categoria,
-          paquete.publicado ? "Publicado" : "Pausado"
+          estadoPublicacion(paquete)
         ])
       ];
 
@@ -1887,6 +2011,11 @@
 
       formLogin.addEventListener("submit", iniciarSesion);
       formPaquete.addEventListener("submit", guardarPaquete);
+      formReactivar.addEventListener("submit", reactivarPublicacion);
+      botonCancelarReactivar.addEventListener("click", () => dialogoReactivar.close());
+      dialogoReactivar.addEventListener("cancel", evento => {
+        if (ocupado) evento.preventDefault();
+      });
       campos.modo_fechas.addEventListener("change", mostrarModoFechas);
       campos.fecha_salida.addEventListener("input", actualizarDuracion);
       campos.fecha_regreso.addEventListener("input", actualizarDuracion);

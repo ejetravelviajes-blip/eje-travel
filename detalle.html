@@ -578,7 +578,7 @@ function mostrarConsulta(viaje) {
 }
 
 async function mostrarRelacionados(cliente) {
-  const { data, error } = await cliente.from("paquetes")
+  const { data, error } = await cliente.from("paquetes_vigentes")
     .select("id,nombre,destino,foto,galeria_fotos,duracion,precio_paquete,categoria,fecha_salida")
     .eq("publicado", true).neq("categoria", "Financiación").neq("id", id).order("id", { ascending: false }).limit(3);
   if (error || !data.length) return;
@@ -619,7 +619,7 @@ async function cargar() {
   try {
     const cliente = window.supabase.createClient(urlSupabase, clavePublicable, { auth:{persistSession:false} });
     const campos = "nombre,destino,fechas,duracion,descripcion,foto,regimen,vuelos,traslados,asistencia,incluye,itinerario,preguntas,galeria_fotos,categoria,precio_paquete";
-    const consultar = seleccion => cliente.from("paquetes").select(seleccion)
+    const consultar = seleccion => cliente.from("paquetes_vigentes").select(seleccion)
       .eq("id", id).eq("publicado", true).neq("categoria", "Financiación").maybeSingle();
     let { data: viaje, error } = await consultar(campos + ",precios_hoteles");
     if (error?.code === "42703" && error.message.includes("precios_hoteles")) {
