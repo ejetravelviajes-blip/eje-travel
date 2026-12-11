@@ -875,7 +875,7 @@ if(form){
           let ultimoId = null;
 
           while (true) {
-            let consulta = cliente.from("paquetes")
+            let consulta = cliente.from("paquetes_vigentes")
               .select("id, nombre, destino, categoria, duracion, fechas, descripcion, foto, galeria_fotos, destacado, destinos_filtro, precio_paquete")
               .eq("publicado", true)
               .order("id", { ascending: false })
